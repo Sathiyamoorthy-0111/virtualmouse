@@ -2,7 +2,8 @@
 Gesture Engine — the brain of the virtual mouse.
 
 Responsibilities:
-  1. Capture webcam frames via OpenCV
+  1. Capture webcam frames via OpenCV (local mode)
+     OR process frames sent from the browser (remote/headless mode)
   2. Detect hand landmarks via MediaPipe
   3. Classify the current gesture
   4. Return processed frame + gesture metadata
@@ -12,6 +13,7 @@ import cv2
 import numpy as np
 import mediapipe as mp
 import time
+import base64
 from .config import (
     CAMERA_WIDTH, CAMERA_HEIGHT, CAMERA_INDEX,
     MIN_DETECTION_CONFIDENCE, MIN_TRACKING_CONFIDENCE,
@@ -56,13 +58,26 @@ class GestureEngine:
     # ── Lifecycle ─────────────────────────────────────────────────
 
     def start(self):
-        """Open the webcam and initialise MediaPipe."""
+        """Open the webcam and initialise MediaPipe (local mode)."""
         if self.running:
             return
 
         self.cap = cv2.VideoCapture(CAMERA_INDEX)
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_HEIGHT)
+
+        self.hands = mp_hands.Hands(
+            static_image_mode=False,
+            max_num_hands=1,
+            min_detection_confidence=MIN_DETECTION_CONFIDENCE,
+            min_tracking_confidence=MIN_TRACKING_CONFIDENCE,
+        )
+        self.running = True
+
+    def start_headless(self):
+        """Initialise MediaPipe only — no webcam (remote/headless mode)."""
+        if self.running:
+            return
 
         self.hands = mp_hands.Hands(
             static_image_mode=False,
@@ -82,11 +97,11 @@ class GestureEngine:
             self.hands.close()
             self.hands = None
 
-    # ── Main Processing ───────────────────────────────────────────
+    # ── Main Processing (Local Mode) ─────────────────────────────
 
     def process_frame(self):
         """
-        Capture one frame, detect the hand, classify gesture.
+        Capture one frame from local webcam, detect the hand, classify gesture.
 
         Returns
         -------
@@ -108,6 +123,43 @@ class GestureEngine:
         # Flip horizontally so it feels like a mirror
         frame = cv2.flip(frame, 1)
 
+        return self._process_frame_image(frame)
+
+    # ── Browser Frame Processing (Remote/Headless Mode) ──────────
+
+    def process_browser_frame(self, frame_b64):
+        """
+        Process a base64-encoded JPEG frame sent from the browser.
+
+        Parameters
+        ----------
+        frame_b64 : str — base64-encoded JPEG image
+
+        Returns
+        -------
+        Same dict as process_frame()
+        """
+        if not self.running or not self.hands:
+            return self._empty_result()
+
+        try:
+            # Decode base64 → numpy array → OpenCV image
+            img_bytes = base64.b64decode(frame_b64)
+            nparr = np.frombuffer(img_bytes, np.uint8)
+            frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+
+            if frame is None:
+                return self._empty_result()
+
+            return self._process_frame_image(frame)
+
+        except Exception:
+            return self._empty_result()
+
+    # ── Shared Frame Processing ──────────────────────────────────
+
+    def _process_frame_image(self, frame):
+        """Process an OpenCV frame image: detect hand, classify gesture, annotate."""
         # Convert BGR → RGB for MediaPipe
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = self.hands.process(rgb_frame)
@@ -152,7 +204,6 @@ class GestureEngine:
 
         # Encode frame as JPEG → base64
         _, buffer = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
-        import base64
         frame_b64 = base64.b64encode(buffer).decode('utf-8')
 
         return {

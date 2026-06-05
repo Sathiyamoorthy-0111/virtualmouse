@@ -28,7 +28,7 @@ const labelStyle = {
 export default function LiveDemo() {
   const {
     isConnected, isTracking, frameData, error,
-    connect, disconnect, startTracking, stopTracking,
+    connect, disconnect, startTracking, stopTracking, sendFrame,
   } = useWebSocket();
 
   useEffect(() => { connect(); return () => disconnect(); }, [connect, disconnect]);
@@ -48,7 +48,11 @@ export default function LiveDemo() {
 
         <div className="grid gap-8 lg:grid-cols-3">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="lg:col-span-2">
-            <WebcamFeed frameBase64={frameData?.frame} />
+            <WebcamFeed
+              frameBase64={frameData?.frame}
+              isTracking={isTracking}
+              onSendFrame={sendFrame}
+            />
             <div className="mt-4 flex flex-wrap items-center gap-3">
               {!isTracking ? (
                 <button onClick={startTracking} disabled={!isConnected} className="btn btn-primary" id="btn-start" style={{ opacity: !isConnected ? 0.5 : 1, cursor: !isConnected ? "not-allowed" : "pointer" }}>▶ Start Tracking</button>

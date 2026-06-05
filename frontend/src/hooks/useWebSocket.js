@@ -5,6 +5,7 @@
  *  - Connection / disconnection
  *  - Auto-reconnect on drop
  *  - Sending start/stop commands
+ *  - Sending webcam frames to backend for processing
  *  - Parsing incoming frame data
  */
 
@@ -107,6 +108,17 @@ export default function useWebSocket() {
     }
   }, []);
 
+  // ── Send Frame ───────────────────────────────────────────────
+
+  const sendFrame = useCallback((base64Frame) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        action: "frame",
+        frame: base64Frame,
+      }));
+    }
+  }, []);
+
   // ── Cleanup on unmount ───────────────────────────────────────
 
   useEffect(() => {
@@ -127,5 +139,6 @@ export default function useWebSocket() {
     disconnect,
     startTracking,
     stopTracking,
+    sendFrame,
   };
 }
