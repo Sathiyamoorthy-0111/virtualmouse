@@ -2,11 +2,18 @@
  * Application constants.
  */
 
-// WebSocket URL — change this to your deployed backend URL in production
-export const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws";
+// Detect environment: use Render backend in production, localhost for local dev
+const isLocalDev = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+// WebSocket URL
+export const WS_URL = import.meta.env.VITE_WS_URL || (isLocalDev
+  ? "ws://localhost:8000/ws"
+  : "wss://virtualmouse-v39x.onrender.com/ws");
 
 // API base URL
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+export const API_URL = import.meta.env.VITE_API_URL || (isLocalDev
+  ? "http://localhost:8000"
+  : "https://virtualmouse-v39x.onrender.com");
 
 // Gesture labels
 export const GESTURE_LABELS = {
