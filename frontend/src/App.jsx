@@ -2,7 +2,7 @@
  * App — root component with routing and layout.
  */
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
@@ -19,6 +19,8 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/demo" element={<LiveDemo />} />
             <Route path="/about" element={<About />} />
+            {/* Catch-all: redirect /index.html and unknown paths to home */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
         <Footer />
