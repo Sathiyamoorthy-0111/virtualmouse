@@ -5,15 +5,21 @@ Uses PyAutoGUI to:
   - Move the cursor (with smoothing)
   - Perform left-clicks
   - Scroll up / down
+
+Note: On headless servers (e.g. Render), mouse actions are skipped
+since there is no display or physical mouse to control.
 """
 
 import time
-import pyautogui
 from .config import (
+    IS_HEADLESS,
     SCREEN_WIDTH, SCREEN_HEIGHT,
     SMOOTHING_FACTOR, FRAME_MARGIN,
     CLICK_COOLDOWN, SCROLL_COOLDOWN,
 )
+
+if not IS_HEADLESS:
+    import pyautogui
 
 
 class MouseController:
@@ -39,6 +45,9 @@ class MouseController:
         gesture   : "click" | "move" | "scroll_down" | "scroll_up" | "none"
         index_pos : [norm_x, norm_y] — normalised index-finger-tip position
         """
+        if IS_HEADLESS:
+            return  # No mouse to control on headless servers
+
         if gesture == "move":
             self._move_cursor(index_pos)
         elif gesture == "click":

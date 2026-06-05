@@ -3,10 +3,26 @@ Configuration constants for the AI Virtual Mouse System.
 All tunable parameters live here for easy adjustment.
 """
 
-import pyautogui
+import os
+import sys
+
+# ─── Environment Detection ──────────────────────────────────────
+# Detect if we're running on a headless server (e.g. Render)
+# PyAutoGUI requires a display; skip it on headless environments.
+IS_HEADLESS = bool(os.environ.get("RENDER")) or (
+    sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
+)
 
 # ─── Screen Settings ─────────────────────────────────────────────
-SCREEN_WIDTH, SCREEN_HEIGHT = pyautogui.size()
+if not IS_HEADLESS:
+    import pyautogui
+    SCREEN_WIDTH, SCREEN_HEIGHT = pyautogui.size()
+    # ─── PyAutoGUI Safety ────────────────────────────────────────────
+    pyautogui.FAILSAFE = True   # Move mouse to top-left corner to abort
+    pyautogui.PAUSE = 0.01      # Tiny pause between PyAutoGUI calls
+else:
+    # Sensible defaults for headless environments
+    SCREEN_WIDTH, SCREEN_HEIGHT = 1920, 1080
 
 # ─── Camera Settings ─────────────────────────────────────────────
 CAMERA_WIDTH = 640
@@ -43,7 +59,3 @@ CLICK_COOLDOWN = 0.4
 
 # Scroll cooldown in seconds
 SCROLL_COOLDOWN = 0.3
-
-# ─── PyAutoGUI Safety ────────────────────────────────────────────
-pyautogui.FAILSAFE = True   # Move mouse to top-left corner to abort
-pyautogui.PAUSE = 0.01      # Tiny pause between PyAutoGUI calls
